@@ -1,0 +1,60 @@
+{
+  "name": "betterwg",
+  "version": "0.1.0",
+  "description": "A better front end for WireGuard on Windows: encrypted key vault, kill switch, live telemetry.",
+  "main": "out/main/index.js",
+  "private": true,
+  "author": "Aepzie",
+  "license": "MIT",
+  "homepage": "https://github.com/Aepzie/betterwg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aepzie/betterwg.git"
+  },
+  "bugs": "https://github.com/Aepzie/betterwg/issues",
+  "scripts": {
+    "dev": "npm run assets && electron-vite dev",
+    "assets": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-assets.ps1",
+    "build": "npm run assets && tsc --noEmit && electron-vite build",
+    "start": "electron-vite preview",
+    "ui": "vite --config vite.ui.config.ts",
+    "test": "vitest run",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "dev.betterwg.app",
+    "productName": "betterwg",
+    "files": [
+      "out/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": "."
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "resources/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator"
+    }
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
