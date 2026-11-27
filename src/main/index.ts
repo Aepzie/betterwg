@@ -2,7 +2,11 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import type { SaveTunnelInput, Settings } from '../shared/types'
 import { Core } from './core'
+import { FROM_TASK, installedForAllUsers, registerTask, removeTask, startViaTask } from './elevate'
 import { powershell } from './exec'
+import * as killSwitch from './killswitch'
+import * as takeover from './takeover'
+import { elevated as isElevated } from './wireguard'
 
 // An elevated relaunch does not inherit the dev server address through the
 // environment, so it is also accepted as an argument.
@@ -34,7 +38,12 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
-  win.once('ready-to-show', () => win?.show())
+  win.once('ready-to-show', () => {
+    // A window opened by the task scheduler would otherwise start in the background.
+    win?.show()
+    win?.moveTop()
+    win?.focus()
+  })
   win.on('closed', () => (win = null))
 
   // The UI is a single local page; anything else opens in the real browser.
@@ -62,20 +71,32 @@ function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R |
   })
 }
 
-async function relaunchElevated(): Promise<void> {
+/** Starts a second, elevated copy through a UAC prompt. False if the prompt was declined. */
+async function startElevatedCopy(): Promise<boolean> {
   const quote = (s: string): string => `'${s.replace(/'/g, "''")}'`
   const args = process.argv.slice(1).filter((a) => !a.startsWith(RENDERER_URL_ARG))
   if (rendererUrl) args.push(RENDERER_URL_ARG + rendererUrl)
   const argList = args.length ? `-ArgumentList ${args.map((a) => quote(`"${a}"`)).join(',')}` : ''
-  app.releaseSingleInstanceLock()
   const r = await powershell(
     `Start-Process -FilePath ${quote(process.execPath)} ${argList} -WorkingDirectory ${quote(process.cwd())} -Verb RunAs`
   )
-  if (r.code !== 0) {
+  return r.code === 0
+}
+
+async function relaunchElevated(): Promise<void> {
+  app.releaseSingleInstanceLock()
+  if (!(await startElevatedCopy())) {
     app.requestSingleInstanceLock()
     throw new Error('Elevation was cancelled')
   }
   app.quit()
+}
+
+/** Run by the uninstaller: puts WireGuard and the firewall back as they were. */
+async function cleanUpForUninstall(): Promise<void> {
+  await takeover.release().catch(() => undefined)
+  await killSwitch.disarm().catch(() => undefined)
+  await removeTask()
 }
 
 function registerIpc(): void {
@@ -124,15 +145,34 @@ function registerIpc(): void {
   ipcMain.on('window:close', () => win?.close())
 }
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit()
-} else {
+async function boot(): Promise<void> {
+  const elevated = await isElevated()
+
+  if (process.argv.includes('--uninstall')) {
+    if (elevated) await cleanUpForUninstall()
+    return app.quit()
+  }
+
+  // The installed app is started unelevated (shortcut, WireGuard launcher) and
+  // hands over to an elevated copy: silently through the scheduled task once
+  // that exists, through a single UAC prompt before that.
+  if (!elevated && app.isPackaged && !process.argv.includes(FROM_TASK)) {
+    if ((await startViaTask()) || (await startElevatedCopy())) return app.quit()
+    // Prompt declined: carry on without rights, the UI explains what is missing.
+  }
+
+  if (!app.requestSingleInstanceLock()) return app.quit()
   app.on('second-instance', () => {
     if (win?.isMinimized()) win.restore()
+    win?.show()
     win?.focus()
   })
 
-  void app.whenReady().then(async () => {
+  if (elevated && app.isPackaged && installedForAllUsers(process.execPath)) {
+    void registerTask(process.execPath).catch((e: Error) => console.error(e.message))
+  }
+
+  {
     core = new Core(app.getPath('userData'), app.getVersion(), (state) => win?.webContents.send('state', state), {
       shim: join(resources, 'wireguard-shim.exe'),
       // program, arguments, working directory: what the launcher runs to open this app
@@ -142,8 +182,9 @@ if (!app.requestSingleInstanceLock()) {
     await core.init()
     createWindow()
     setInterval(() => void core.tick(), 1000)
-  })
-
-  // Tunnels are Windows services and keep running after the window closes.
-  app.on('window-all-closed', () => app.quit())
+  }
 }
+
+// Tunnels are Windows services and keep running after the window closes.
+app.on('window-all-closed', () => app.quit())
+void app.whenReady().then(boot)

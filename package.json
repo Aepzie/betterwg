@@ -1,6 +1,6 @@
 {
   "name": "betterwg",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A better front end for WireGuard on Windows: encrypted key vault, kill switch, live telemetry.",
   "main": "out/main/index.js",
   "private": true,
@@ -35,8 +35,10 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "resources/icon.ico",
-      "requestedExecutionLevel": "requireAdministrator"
+      "icon": "resources/icon.ico"
+    },
+    "nsis": {
+      "perMachine": true
     }
   },
   "dependencies": {

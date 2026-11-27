@@ -84,6 +84,12 @@ The rules do not reference adapters, so they keep working when the tunnel adapte
 - The endpoint is pinned to its resolved IP address while armed. If the server's address changes, connect once from the app.
 - Windows Firewall has to be enabled on all profiles.
 
+### Administrator rights without a prompt on every start
+
+Everything betterwg does needs administrator rights. The installer puts it under Program Files, and the first start asks once through UAC. That elevated run registers a scheduled task named `betterwg` that starts the app with the highest privileges of your account. From then on a normal start triggers the task and no prompt appears.
+
+The task is only registered for an install under Program Files, where ordinary programs cannot replace what it runs. The uninstaller removes it.
+
 ### Takeover
 
 The first time betterwg runs with administrator rights it puts itself in front of WireGuard. From then on, starting WireGuard opens betterwg. This can be switched off under Settings → WireGuard, which restores the original layout.
