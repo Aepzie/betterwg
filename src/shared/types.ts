@@ -47,6 +47,8 @@ export interface Settings {
   allowLan: boolean
   /** Lock the vault after this many idle minutes. 0 disables. */
   autoLockMinutes: number
+  /** Put betterwg in front of WireGuard, so starting WireGuard opens this app. */
+  takeover: boolean
 }
 
 /**
@@ -61,6 +63,8 @@ export interface AppState {
     elevated: boolean
     version: string
     takeover: Takeover
+    /** Why the last attempt to take over failed, if it did. */
+    takeoverError?: string
     demo?: boolean
   }
   vault: { exists: boolean; unlocked: boolean }

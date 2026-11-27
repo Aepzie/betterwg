@@ -13,7 +13,7 @@ betterwg does not replace WireGuard. It drives the official WireGuard for Window
 - **Live dial and graph.** The ring around the power button moves with the traffic through the tunnel; a scope shows the last 90 seconds of down and up.
 - **Config management.** Import `.conf` files by dialog or drag and drop, edit them as text, generate keypairs, export with keys.
 - **Reconnect on boot** (per tunnel). A tunnel that was connected at shutdown comes back at startup.
-- **Takeover** (optional). Starting WireGuard from the Start menu opens betterwg instead.
+- **Takeover.** Starting WireGuard from the Start menu opens betterwg instead. On by default, can be switched off.
 - **Sees other tunnels.** Tunnels started outside betterwg are listed and can be stopped.
 
 ## Requirements
@@ -86,13 +86,15 @@ The rules do not reference adapters, so they keep working when the tunnel adapte
 
 ### Takeover
 
+The first time betterwg runs with administrator rights it puts itself in front of WireGuard. From then on, starting WireGuard opens betterwg. This can be switched off under Settings → WireGuard, which restores the original layout.
+
 WireGuard is a native program, so there is nothing to patch the way a client mod patches an Electron app. Instead the front door is swapped:
 
 - `wireguard.exe` becomes a small launcher. Started without arguments it opens betterwg; started with arguments it hands over to the real WireGuard.
 - The real WireGuard stays next to it as `wireguard.orig.exe`.
 - WireGuard's manager service is removed, which switches off its window, tray icon and **automatic updates**. Existing tunnel services are pointed at the original.
 
-A WireGuard update or repair puts its own `wireguard.exe` back. betterwg notices at startup and offers to take over again. Turning the option off restores the original layout.
+A WireGuard update or repair puts its own `wireguard.exe` back. betterwg notices the next time it starts and takes over again.
 
 ## Recovery
 

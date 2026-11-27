@@ -55,8 +55,9 @@ export function SettingsPanel(props: { state: AppState; onClose: () => void; onE
           <div>
             <strong>Open betterwg when WireGuard is started</strong>
             <p>
-              Replaces WireGuard&rsquo;s program with a launcher for betterwg and keeps the original next to it. WireGuard&rsquo;s
-              own window, tray icon and automatic updates are switched off. Turning this off puts everything back.
+              On by default. WireGuard&rsquo;s program is replaced with a launcher for betterwg and the original is kept
+              next to it. WireGuard&rsquo;s own window, tray icon and automatic updates are switched off. Turning this off
+              puts everything back.
             </p>
           </div>
           <Toggle

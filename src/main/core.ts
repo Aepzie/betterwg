@@ -33,7 +33,7 @@ interface Profile {
   updatedAt: number
 }
 
-const DEFAULT_SETTINGS: Settings = { killSwitch: false, allowLan: true, autoLockMinutes: 15 }
+const DEFAULT_SETTINGS: Settings = { killSwitch: false, allowLan: true, autoLockMinutes: 15, takeover: true }
 
 function readJson<T>(file: string, fallback: T): T {
   try {
@@ -59,6 +59,7 @@ export class Core {
   private elevated = false
   private ksActive = false
   private takeover: Takeover = 'off'
+  private takeoverError?: string
   private live = new Map<string, wg.LiveInterface>()
   private readonly transitional = new Map<string, TunnelState>()
   private lastActivity = Date.now()
@@ -84,6 +85,10 @@ export class Core {
     this.takeover = takeover.status()
     this.elevated = await wg.elevated()
     if (this.elevated) this.ksActive = await killSwitch.active()
+    // Unless the user switched it off, betterwg puts itself in front of
+    // WireGuard on its own. Repeating this on every start also repairs the
+    // launcher after a WireGuard update and keeps its path to this app current.
+    if (this.settings.takeover && this.wgInstalled && this.elevated) await this.applyTakeover(true)
     await this.tick()
   }
 
@@ -108,7 +113,8 @@ export class Core {
         wireguardInstalled: this.wgInstalled,
         elevated: this.elevated,
         version: this.version,
-        takeover: this.takeover
+        takeover: this.takeover,
+        takeoverError: this.takeoverError
       },
       vault: { exists: this.vault.exists, unlocked: this.vault.unlocked },
       settings: this.settings,
@@ -397,14 +403,24 @@ export class Core {
   /** Makes starting WireGuard open betterwg, or puts WireGuard back as it was. */
   async takeoverSet(on: boolean): Promise<void> {
     this.requireReady()
+    this.settings = { ...this.settings, takeover: on }
+    writeJson(this.settingsFile, this.settings)
+    await this.applyTakeover(on)
+    this.push()
+    if (this.takeoverError) throw new Error(this.takeoverError)
+  }
+
+  /** Never throws: a failed swap must not keep the app from starting. */
+  private async applyTakeover(on: boolean): Promise<void> {
     try {
       if (on) await takeover.take(this.launcher.shim, this.launcher.launch)
       else await takeover.release()
-    } finally {
-      this.takeover = takeover.status()
-      this.wgInstalled = wg.installed()
-      this.push()
+      this.takeoverError = undefined
+    } catch (e) {
+      this.takeoverError = (e as Error).message
     }
+    this.takeover = takeover.status()
+    this.wgInstalled = wg.installed()
   }
 
   generateKeypair = generateKeypair

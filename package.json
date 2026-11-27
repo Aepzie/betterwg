@@ -1,6 +1,6 @@
 {
   "name": "betterwg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A better front end for WireGuard on Windows: encrypted key vault, kill switch, live telemetry.",
   "main": "out/main/index.js",
   "private": true,

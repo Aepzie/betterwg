@@ -31,9 +31,9 @@ const tunnel = (name: string, endpoint: string, address: string, full: boolean):
 
 export function createDemoBridge(): Bridge {
   const state: AppState = {
-    env: { wireguardInstalled: true, elevated: true, version: '0.1.0', takeover: 'off', demo: true },
+    env: { wireguardInstalled: true, elevated: true, version: '0.1.1', takeover: 'active', demo: true },
     vault: { exists: true, unlocked: false },
-    settings: { killSwitch: true, allowLan: true, autoLockMinutes: 15 },
+    settings: { killSwitch: true, allowLan: true, autoLockMinutes: 15, takeover: true },
     killSwitch: { active: false },
     tunnels: [
       tunnel('zurich-01', 'ch-zrh.example.net:51820', '10.66.12.4/32', true),
@@ -156,6 +156,7 @@ export function createDemoBridge(): Bridge {
     },
     async takeoverSet(on) {
       await wait(900)
+      state.settings.takeover = on
       state.env.takeover = on ? 'active' : 'off'
       push()
     },

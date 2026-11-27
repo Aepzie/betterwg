@@ -221,12 +221,15 @@ export function App() {
           </div>
         )}
 
-        {state.env.takeover === 'overwritten' && (
+        {state.settings.takeover && state.env.takeoverError && (
           <div className="banner">
             <Icon name="alert" />
-            <span>WireGuard was updated or repaired, so starting it opens its own window again.</span>
-            <button className="btn" disabled={!state.env.elevated} onClick={() => run(bridge.takeoverSet(true))}>
-              Take over again
+            <span>
+              betterwg could not put itself in front of WireGuard, so starting WireGuard still opens its own window.{' '}
+              {state.env.takeoverError}
+            </span>
+            <button className="btn" onClick={() => run(bridge.takeoverSet(true))}>
+              Try again
             </button>
           </div>
         )}
